@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Clear Path Homes — Property Calculator</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #f5f4f0; color: #1a1a1a;
+      min-height: 100vh; padding: 1.5rem 1rem;
+    }
+    .container { max-width: 680px; margin: 0 auto; }
+    .header { margin-bottom: 1.5rem; padding-bottom: 1rem; border-bottom: 0.5px solid #d0cec5; }
+    .header h1 { font-size: 22px; font-weight: 500; letter-spacing: -0.3px; }
+    .header p { font-size: 13px; color: #888; margin-top: 4px; }
+    .section-label {
+      font-size: 11px; font-weight: 500; letter-spacing: 0.08em;
+      color: #999; text-transform: uppercase; margin: 1.25rem 0 0.75rem;
+    }
+    .constants { background: #fff; border: 0.5px solid #ddd; border-radius: 12px; padding: 1rem 1.25rem; margin-bottom: 0.5rem; }
+    .const-row { display: flex; justify-content: space-between; padding: 4px 0; }
+    .const-label { font-size: 12px; color: #888; }
+    .const-val { font-size: 12px; font-weight: 500; color: #444; }
+    .room-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; margin-bottom: 0.75rem; }
+    .room-card { background: #fff; border: 0.5px solid #ddd; border-radius: 12px; padding: 0.875rem 1rem; position: relative; }
+    .room-name { font-size: 13px; font-weight: 500; margin-bottom: 10px; padding-right: 24px; color: #1a1a1a; }
+    .row-line { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .row-lbl { font-size: 12px; color: #888; }
+    .toggle { display: flex; gap: 3px; }
+    .tog-btn {
+      font-size: 12px; padding: 3px 9px;
+      border: 0.5px solid #ccc; border-radius: 7px;
+      background: transparent; color: #888; cursor: pointer;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+    .tog-btn.active { background: #E1F5EE; color: #085041; border-color: #5DCAA5; font-weight: 500; }
+    .price-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+    .price-lbl { font-size: 12px; color: #888; }
+    .price-input {
+      font-size: 13px; font-weight: 500; padding: 3px 7px;
+      border: 0.5px solid #ccc; border-radius: 7px;
+      background: #f9f9f9; color: #1a1a1a; width: 80px; text-align: right;
+    }
+    .price-input:disabled { opacity: 0.3; }
+    .divider { border: none; border-top: 0.5px solid #eee; margin: 8px 0; }
+    .room-summary { font-size: 11px; color: #aaa; line-height: 1.6; }
+    .room-rev { font-size: 13px; font-weight: 500; color: #0F6E56; margin-top: 4px; }
+    .remove-btn {
+      position: absolute; top: 8px; right: 10px;
+      font-size: 18px; line-height: 1; color: #ccc;
+      background: none; border: none; cursor: pointer;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+      padding: 4px 6px;
+    }
+    .inputs-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+    .input-block { background: #eeecea; border-radius: 8px; padding: 0.875rem 1rem; }
+    .input-label { font-size: 12px; color: #888; margin-bottom: 6px; }
+    .input-val { display: flex; align-items: center; gap: 6px; }
+    .input-val input {
+      font-size: 15px; font-weight: 500; padding: 4px 8px;
+      border: 0.5px solid #ccc; border-radius: 8px;
+      background: #fff; color: #1a1a1a; width: 100%;
+    }
+    .input-val span { font-size: 13px; color: #888; white-space: nowrap; }
+    .results { background: #eeecea; border-radius: 12px; padding: 1.25rem 1.5rem; margin-bottom: 1rem; }
+    .res-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 0.5px solid #d5d3cc; gap: 8px; }
+    .res-row:last-child { border-bottom: none; }
+    .res-label { font-size: 13px; color: #666; }
+    .res-val { font-size: 14px; font-weight: 500; color: #1a1a1a; white-space: nowrap; }
+    .verdict { border-radius: 12px; padding: 1rem 1.25rem; display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem; gap: 1rem; }
+    .verdict.go { background: #E1F5EE; }
+    .verdict.caution { background: #FAEEDA; }
+    .verdict.no { background: #FCEBEB; }
+    .verdict.neutral { background: #eeecea; }
+    .verdict-label { font-size: 14px; font-weight: 500; }
+    .verdict.go .verdict-label { color: #085041; }
+    .verdict.caution .verdict-label { color: #633806; }
+    .verdict.no .verdict-label { color: #791F1F; }
+    .verdict.neutral .verdict-label { color: #555; }
+    .verdict-sub { font-size: 12px; margin-top: 3px; }
+    .verdict.go .verdict-sub { color: #1D9E75; }
+    .verdict.caution .verdict-sub { color: #BA7517; }
+    .verdict.no .verdict-sub { color: #A32D2D; }
+    .verdict.neutral .verdict-sub { color: #999; }
+    .verdict-pct { font-size: 28px; font-weight: 500; flex-shrink: 0; }
+    .verdict.go .verdict-pct { color: #0F6E56; }
+    .verdict.caution .verdict-pct { color: #854F0B; }
+    .verdict.no .verdict-pct { color: #A32D2D; }
+    .verdict.neutral .verdict-pct { color: #aaa; }
+    .add-btn {
+      font-size: 14px; padding: 12px 18px;
+      border: 0.5px solid #ccc; border-radius: 8px;
+      background: #fff; color: #555; cursor: pointer;
+      margin-bottom: 1rem; display: block; width: 100%;
+      touch-action: manipulation; -webkit-tap-highlight-color: transparent;
+    }
+    .footer { font-size: 11px; color: #bbb; text-align: center; margin-top: 2rem; padding-top: 1rem; border-top: 0.5px solid #d0cec5; }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="header">
+    <h1>Clear Path Homes</h1>
+    <p>Property acquisition calculator — go/no-go filter</p>
+  </div>
+
+  <div class="section-label">Assumptions</div>
+  <div class="constants">
+    <div class="const-row"><span class="const-label">Bunk bed rate (floor, per bed)</span><span class="const-val">$850 / mo</span></div>
+    <div class="const-row"><span class="const-label">Single bed rate</span><span class="const-val">Adjustable per room</span></div>
+    <div class="const-row"><span class="const-label">Target occupancy</span><span class="const-val">80%</span></div>
+    <div class="const-row"><span class="const-label">Max rent-to-revenue ratio</span><span class="const-val">35%</span></div>
+    <div class="const-row"><span class="const-label">Max bed-to-bath ratio</span><span class="const-val">5:1</span></div>
+    <div class="const-row"><span class="const-label">Est. utilities / mo</span><span class="const-val">$1,750</span></div>
+    <div class="const-row"><span class="const-label">Est. minor ops / mo</span><span class="const-val">$500</span></div>
+  </div>
+
+  <div class="section-label">Rooms in property</div>
+  <div class="room-grid" id="room-grid"></div>
+  <button class="add-btn" onclick="addRoom()">+ Add room</button>
+
+  <div class="inputs-row">
+    <div class="input-block">
+      <div class="input-label">Asking rent / mo</div>
+      <div class="input-val"><span>$</span><input type="number" id="rent-input" value="3800" step="50" inputmode="numeric" oninput="calc()"></div>
+    </div>
+    <div class="input-block">
+      <div class="input-label">Bathrooms</div>
+      <div class="input-val"><input type="number" id="bath-input" value="3" step="1" inputmode="numeric" oninput="calc()"><span>baths</span></div>
+    </div>
+  </div>
+
+  <div class="section-label">Results</div>
+  <div class="results">
+    <div class="res-row"><span class="res-label">Total beds</span><span class="res-val" id="r-beds">—</span></div>
+    <div class="res-row"><span class="res-label">Bed-to-bath ratio</span><span class="res-val" id="r-ratio">—</span></div>
+    <div class="res-row"><span class="res-label">Gross revenue at 100%</span><span class="res-val" id="r-gross100">—</span></div>
+    <div class="res-row"><span class="res-label">Gross revenue at 80%</span><span class="res-val" id="r-gross80">—</span></div>
+    <div class="res-row"><span class="res-label">Rent as % of 80% revenue</span><span class="res-val" id="r-rentpct">—</span></div>
+    <div class="res-row"><span class="res-label">Max rent at 35% cap</span><span class="res-val" id="r-maxrent">—</span></div>
+    <div class="res-row"><span class="res-label">Est. net after all costs</span><span class="res-val" id="r-net">—</span></div>
+  </div>
+
+  <div class="verdict neutral" id="verdict-box">
+    <div>
+      <div class="verdict-label" id="verdict-label">Enter property details above</div>
+      <div class="verdict-sub" id="verdict-sub">Results will appear here</div>
+    </div>
+    <div class="verdict-pct" id="verdict-pct"></div>
+  </div>
+
+  <div class="footer">Clear Path Homes LLC &mdash; Internal use only</div>
+</div>
+
+<script>
+  var BUNK_RATE = 850;
+  var DEFAULT_SINGLE = 850;
+  var RENT_CAP = 0.35;
+  var OCC = 0.80;
+  var AVG_UTIL = 1750;
+  var MINOR_OPS = 500;
+  var MAX_RATIO = 5;
+
+  var rooms = [
+    { id: 1, label: 'Room 1', bunks: 2, singles: 0, singlePrice: DEFAULT_SINGLE },
+    { id: 2, label: 'Room 2', bunks: 2, singles: 0, singlePrice: DEFAULT_SINGLE },
+    { id: 3, label: 'Room 3', bunks: 2, singles: 0, singlePrice: DEFAULT_SINGLE }
+  ];
+  var nextId = 4;
+
+  function fmt(n) { return '$' + Math.round(n).toLocaleString(); }
+
+  function getRoom(id) {
+    for (var i = 0; i < rooms.length; i++) { if (rooms[i].id === id) return rooms[i]; }
+    return null;
+  }
+
+  function setBunks(id, v) {
+    var r = getRoom(id); if (!r) return;
+    r.bunks = v;
+    renderRooms(); calc();
+  }
+
+  function setSingles(id, v) {
+    var r = getRoom(id); if (!r) return;
+    r.singles = v;
+    renderRooms(); calc();
+  }
+
+  function setSinglePrice(id, val) {
+    var r = getRoom(id); if (!r) return;
+    r.singlePrice = parseFloat(val) || DEFAULT_SINGLE;
+    calc();
+  }
+
+  function removeRoom(id) {
+    if (rooms.length <= 1) return;
+    var nr = [];
+    for (var i = 0; i < rooms.length; i++) { if (rooms[i].id !== id) nr.push(rooms[i]); }
+    rooms = nr;
+    renderRooms(); calc();
+  }
+
+  function addRoom() {
+    rooms.push({ id: nextId, label: 'Room ' + nextId, bunks: 0, singles: 1, singlePrice: DEFAULT_SINGLE });
+    nextId++;
+    renderRooms(); calc();
+  }
+
+  function roomBeds(r) { return (r.bunks * 2) + r.singles; }
+  function roomRevenue(r) { return (r.bunks * 2 * BUNK_RATE) + (r.singles * r.singlePrice); }
+
+  function renderRooms() {
+    var grid = document.getElementById('room-grid');
+    var html = '';
+    for (var i = 0; i < rooms.length; i++) {
+      var r = rooms[i];
+      var beds = roomBeds(r);
+      var rev = roomRevenue(r);
+
+      html += '<div class="room-card">';
+      if (rooms.length > 1) {
+        html += '<button class="remove-btn" onclick="removeRoom(' + r.id + ')">&times;</button>';
+      }
+      html += '<div class="room-name">' + r.label + '</div>';
+
+      // Bunk sets row
+      html += '<div class="row-line">';
+      html += '<span class="row-lbl">Bunk sets</span>';
+      html += '<div class="toggle">';
+      html += '<button class="tog-btn ' + (r.bunks===0?'active':'') + '" onclick="setBunks(' + r.id + ',0)">0</button>';
+      html += '<button class="tog-btn ' + (r.bunks===1?'active':'') + '" onclick="setBunks(' + r.id + ',1)">1</button>';
+      html += '<button class="tog-btn ' + (r.bunks===2?'active':'') + '" onclick="setBunks(' + r.id + ',2)">2</button>';
+      html += '</div></div>';
+
+      // Singles row
+      html += '<div class="row-line">';
+      html += '<span class="row-lbl">Single beds</span>';
+      html += '<div class="toggle">';
+      html += '<button class="tog-btn ' + (r.singles===0?'active':'') + '" onclick="setSingles(' + r.id + ',0)">0</button>';
+      html += '<button class="tog-btn ' + (r.singles===1?'active':'') + '" onclick="setSingles(' + r.id + ',1)">1</button>';
+      html += '<button class="tog-btn ' + (r.singles===2?'active':'') + '" onclick="setSingles(' + r.id + ',2)">2</button>';
+      html += '</div></div>';
+
+      // Single price row — only show if singles > 0
+      if (r.singles > 0) {
+        html += '<div class="price-row">';
+        html += '<span class="price-lbl">Single rate</span>';
+        html += '<div style="display:flex;align-items:center;gap:4px;">';
+        html += '<span style="font-size:12px;color:#aaa;">$</span>';
+        html += '<input class="price-input" type="number" inputmode="numeric" value="' + r.singlePrice + '" onchange="setSinglePrice(' + r.id + ',this.value)" oninput="setSinglePrice(' + r.id + ',this.value)">';
+        html += '<span style="font-size:11px;color:#aaa;">/mo</span>';
+        html += '</div></div>';
+      }
+
+      html += '<hr class="divider">';
+
+      // Summary
+      var parts = [];
+      if (r.bunks > 0) parts.push((r.bunks * 2) + ' bunk bed' + (r.bunks * 2 > 1 ? 's' : ''));
+      if (r.singles > 0) parts.push(r.singles + ' single' + (r.singles > 1 ? 's' : '') + ' @ $' + Math.round(r.singlePrice));
+      if (parts.length === 0) parts.push('No beds configured');
+
+      html += '<div class="room-summary">' + beds + ' bed' + (beds !== 1 ? 's' : '') + ' &mdash; ' + parts.join(' + ') + '</div>';
+      html += '<div class="room-rev">' + fmt(rev) + '/mo &mdash; ' + fmt(rev * OCC) + ' at 80%</div>';
+      html += '</div>';
+    }
+    grid.innerHTML = html;
+  }
+
+  function calc() {
+    var totalBeds = 0;
+    var gross100 = 0;
+    for (var i = 0; i < rooms.length; i++) {
+      totalBeds += roomBeds(rooms[i]);
+      gross100 += roomRevenue(rooms[i]);
+    }
+    var baths = parseInt(document.getElementById('bath-input').value) || 0;
+    var rent = parseFloat(document.getElementById('rent-input').value) || 0;
+    var gross80 = gross100 * OCC;
+    var rentPct = gross80 > 0 ? (rent / gross80) * 100 : 0;
+    var maxRent = gross80 * RENT_CAP;
+    var ratio = baths > 0 ? (totalBeds / baths) : 0;
+    var net = gross80 - rent - AVG_UTIL - MINOR_OPS;
+
+    document.getElementById('r-beds').textContent = totalBeds + ' beds';
+    document.getElementById('r-ratio').textContent = baths > 0
+      ? ratio.toFixed(1) + ':1 — ' + (ratio <= MAX_RATIO ? 'within limit' : 'EXCEEDS 5:1 max')
+      : '—';
+    document.getElementById('r-gross100').textContent = fmt(gross100);
+    document.getElementById('r-gross80').textContent = fmt(gross80);
+    document.getElementById('r-rentpct').textContent = Math.round(rentPct) + '%';
+    document.getElementById('r-maxrent').textContent = fmt(maxRent);
+    document.getElementById('r-net').textContent = fmt(net) + ' / mo';
+
+    var box = document.getElementById('verdict-box');
+    var lbl = document.getElementById('verdict-label');
+    var sub = document.getElementById('verdict-sub');
+    var pct = document.getElementById('verdict-pct');
+    var ratioFail = baths > 0 && ratio > MAX_RATIO;
+    var rentOver = rent > maxRent;
+
+    pct.textContent = Math.round(rentPct) + '%';
+
+    if (totalBeds === 0) {
+      box.className = 'verdict neutral';
+      lbl.textContent = 'No beds configured';
+      sub.textContent = 'Add beds to rooms above';
+      pct.textContent = '';
+    } else if (ratioFail) {
+      box.className = 'verdict no';
+      lbl.textContent = 'No-go — bathroom ratio fails';
+      sub.textContent = ratio.toFixed(1) + ':1 exceeds the 5:1 maximum';
+    } else if (rentOver && rentPct > 50) {
+      box.className = 'verdict no';
+      lbl.textContent = 'No-go — rent too high';
+      sub.textContent = 'Rent is ' + Math.round(rentPct) + '% of 80% revenue. Max is 35%';
+    } else if (rentOver) {
+      box.className = 'verdict caution';
+      lbl.textContent = 'Caution — rent above target';
+      sub.textContent = 'Negotiate down to ' + fmt(maxRent) + ' to hit the 35% cap';
+    } else {
+      box.className = 'verdict go';
+      lbl.textContent = 'Go — property pencils out';
+      sub.textContent = 'Rent is ' + Math.round(rentPct) + '% of 80% revenue. Est. net ' + fmt(net) + '/mo';
+    }
+  }
+
+  renderRooms();
+  calc();
+</script>
+</body>
+</html>
